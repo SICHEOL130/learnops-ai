@@ -1,0 +1,42 @@
+{
+  "name": "learnops-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LearnOps AI — AI 기반 기업 교육 운영 및 학습 경험 개선 플랫폼 (개인 포트폴리오 프로젝트)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 3300",
+    "build": "next build",
+    "start": "next start -p 3300",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "next": "^15.5.29",
+    "react": "^19.2.9",
+    "react-dom": "^19.2.9",
+    "recharts": "^2.15.0",
+    "tailwind-merge": "^2.6.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^24.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
+  }
+}

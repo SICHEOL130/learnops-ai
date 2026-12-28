@@ -1,0 +1,6 @@
+﻿employeeId,courseId,enrolledDate,status,attendanceRate,score,completionStatus
+EMP-1001,CRS-006,2026-12-20,신청,0,,진행중
+,CRS-006,2026-12-20,신청,0,,진행중
+EMP-1002,CRS-999,2026-12-20,신청,0,,진행중
+EMP-1003,CRS-006,2026-13-45,신청,150,120,이상상태
+EMP-1001,CRS-006,2026-12-20,신청,0,,진행중
