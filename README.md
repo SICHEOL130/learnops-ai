@@ -4,7 +4,7 @@
 *Enterprise HRD Operations Automation & Learning Analytics Platform*
 
 > **프로젝트 안내**  
-> LearnOps AI는 기업 교육(HRD) 운영 담당자의 반복 업무를 줄이고 임직원의 학습 경험을 개선하기 위해 제작한 **독립적인 개인 포트폴리오 프로젝트**입니다. 특정 기업의 공식 시스템이나 협업 프로젝트가 아니며, 화면과 보고서에 표시되는 모든 임직원·교육·설문·예산 정보는 재현 가능한 시드(`20261228`)로 생성한 **가상 데이터(Synthetic Data)**입니다.
+> LearnOps AI는 기업 교육(HRD) 운영 담당자의 반복 업무를 줄이고 임직원의 학습 경험을 개선하기 위해 제작한 **독립적인 개인 포트폴리오 프로젝트**입니다. 특정 기업의 공식 시스템이나 협업 프로젝트가 아니며, 화면과 보고서에 표시되는 모든 임직원·교육·설문·예산 정보는 재현 가능한 시드(`20261228`)로 생성한 <strong>가상 데이터(Synthetic Data)</strong>입니다.
 
 <p align="center">
   <img src="./docs/screenshots/01_overview.png" alt="LearnOps AI 교육 운영 통합 대시보드 실제 실행 화면" width="100%" />
@@ -197,7 +197,7 @@
    - 동일 요청 재실행 시 신규 0건(중복 제외 245건)으로 재발송 자동 차단
 ```
 
-이 전 과정은 **AI HRD Agent([03_hrd_agent.png](./docs/screenshots/03_hrd_agent.png))**와 **Automation Center([07_automation_center.png](./docs/screenshots/07_automation_center.png))**가 동일한 공통 판정 엔진(`src/lib/automation-engine.ts`)을 공유해 동작하며, **담당자의 최종 검토와 승인 없이는 발송 시뮬레이션이나 중복 방지 키가 기록되지 않는 구조**로 설계되었습니다.
+이 전 과정은 <strong>AI HRD Agent</strong>([03_hrd_agent.png](./docs/screenshots/03_hrd_agent.png))와 <strong>Automation Center</strong>([07_automation_center.png](./docs/screenshots/07_automation_center.png))가 동일한 공통 판정 엔진(`src/lib/automation-engine.ts`)을 공유해 동작하며, **담당자의 최종 검토와 승인 없이는 발송 시뮬레이션이나 중복 방지 키가 기록되지 않는 구조**로 설계되었습니다.
 
 ---
 
