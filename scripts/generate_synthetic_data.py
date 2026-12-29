@@ -546,6 +546,9 @@ def main():
         "sentNotificationKeys": [],
     }
 
+    from generate_v2_extension import extend_dataset_v2
+    dataset = extend_dataset_v2(dataset, REF_DATE)
+
     with (DATA_OUT / "seed-dataset.json").open("w", encoding="utf-8") as f:
         json.dump(dataset, f, ensure_ascii=False)
 
@@ -577,10 +580,66 @@ def main():
     ]
     export_csv(SAMPLE_OUT / "08_dirty_upload_test.csv", dirty_rows)
 
+    # Export v2.0 clean CSV files + dirty v2.0 validation CSV
+    export_csv(SAMPLE_OUT / "09_competency_targets.csv", dataset["competencyTargets"])
+    export_csv(SAMPLE_OUT / "10_competency_assessments.csv", [
+        {
+            "id": a["id"],
+            "employeeId": a["employeeId"],
+            "period": a["period"],
+            "assessedDate": a["assessedDate"],
+            "source": a["source"],
+            **{f"score_{k}": a["scores"].get(k, "") for k in [
+                "생성형 AI 활용 능력", "프롬프트 설계", "AI 에이전트 활용", "업무 자동화",
+                "데이터 분석", "Excel 활용", "데이터 시각화", "보고서 작성",
+                "커뮤니케이션", "리더십", "문제 해결", "디지털 도구 활용"
+            ]}
+        }
+        for a in dataset["competencyAssessments"][:300]
+    ])
+    export_csv(SAMPLE_OUT / "11_practice_submissions.csv", [
+        {
+            "id": s["id"],
+            "taskId": s["taskId"],
+            "employeeId": s["employeeId"],
+            "courseId": s["courseId"],
+            "attemptNumber": s["attemptNumber"],
+            "submittedAt": s["submittedAt"],
+            "totalScore": s["totalScore"],
+            "submissionText": s["submissionText"].replace("\n", " "),
+        }
+        for s in dataset["practiceSubmissions"][:300]
+    ])
+    export_csv(SAMPLE_OUT / "12_learning_impact_followups.csv", [
+        {
+            "id": f["id"],
+            "courseId": f["courseId"],
+            "employeeId": f["employeeId"],
+            "checkpointDays": f["checkpointDays"],
+            "submittedDate": f["submittedDate"],
+            "appliedToWork": f["appliedToWork"],
+            "applicationScore": f["applicationScore"],
+            "weeklySavedMinutes": f["weeklySavedMinutes"],
+            "continuedLearning": f["continuedLearning"],
+            "unappliedReasons": ",".join(f["unappliedReasons"]),
+            "applicationCase": f["applicationCase"],
+        }
+        for f in dataset["followupSurveys"][:300]
+    ])
+    dirty_v2_rows = [
+        {"courseId": "CRS-004", "employeeId": "EMP-1001", "checkpointDays": 30, "submittedDate": "2026-09-01", "appliedToWork": "true", "applicationScore": 4, "weeklySavedMinutes": 60, "continuedLearning": "true", "unappliedReasons": ""},
+        {"courseId": "CRS-004", "employeeId": "EMP-9999", "checkpointDays": 30, "submittedDate": "2026-09-01", "appliedToWork": "true", "applicationScore": 4, "weeklySavedMinutes": 60, "continuedLearning": "true", "unappliedReasons": ""},
+        {"courseId": "CRS-004", "employeeId": "EMP-1002", "checkpointDays": 30, "submittedDate": "2026-07-10", "appliedToWork": "true", "applicationScore": 4, "weeklySavedMinutes": 60, "continuedLearning": "true", "unappliedReasons": ""},
+        {"courseId": "CRS-004", "employeeId": "EMP-1003", "checkpointDays": 15, "submittedDate": "2026-09-01", "appliedToWork": "true", "applicationScore": 9, "weeklySavedMinutes": -20, "continuedLearning": "true", "unappliedReasons": ""},
+    ]
+    export_csv(SAMPLE_OUT / "13_dirty_v2_impact_test.csv", dirty_v2_rows)
+
     print(
         f"GENERATED: employees={len(employees)}, courses={len(courses)}, "
         f"enrollments={len(enrollments)}, surveys={len(surveys)}, "
-        f"workflows={len(workflows)}, logs={len(automation_logs)}"
+        f"targets={len(dataset['competencyTargets'])}, assessments={len(dataset['competencyAssessments'])}, "
+        f"practiceTasks={len(dataset['practiceTasks'])}, practiceSubs={len(dataset['practiceSubmissions'])}, "
+        f"prePost={len(dataset['prePostAssessments'])}, followups={len(dataset['followupSurveys'])}"
     )
 
 

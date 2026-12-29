@@ -26,16 +26,18 @@ import { HRD_TOOL_LABELS, HrdAgentResponse, runHrdAgent } from "@/lib/hrd-agent"
 import { ReminderDeliveryStyle } from "@/lib/types";
 
 const SAMPLE_QUERIES = [
-  "이번 달 교육 현황을 요약해줘.",
-  "교육 이수율이 가장 낮은 부서는 어디야?",
-  "이번 주에 담당자가 가장 먼저 처리해야 하는 업무는 뭐야?",
-  "필수교육 미이수자를 찾아줘.",
+  "현재 AI 역량이 가장 부족한 부서는 어디야?",
+  "인사팀에 가장 필요한 교육을 추천해 줘.",
+  "프롬프트 작성 실습에서 가장 많이 발생하는 실수는 뭐야?",
+  "재실습 이후 점수가 얼마나 개선됐어?",
+  "만족도는 높은데 실제 업무 적용률이 낮은 교육을 찾아줘.",
+  "생성형 AI 교육 전후의 활용률을 비교해 줘.",
+  "교육 종료 30일 후 실무 적용률이 가장 높은 부서는 어디야?",
+  "AI 활용 역량이 낮고 기존 교육 효과도 낮은 부서를 찾아줘.",
+  "교육 만족도는 높지만 실습 점수가 낮은 과정을 분석해 줘.",
+  "데이터 분석 역량이 부족한 부서의 맞춤 교육과정을 설계해 줘.",
   "미이수자에게 보낼 안내 메일을 작성해줘.",
-  "신입사원에게 추천할 교육과정을 알려줘.",
-  "만족도가 낮은 교육의 공통적인 문제점은 뭐야?",
-  "교육 예산을 초과할 가능성이 있는 과정은 뭐야?",
-  "일정 충돌이 있는 교육을 찾아줘.",
-  "이번 달 교육 운영 보고서를 만들어줘.",
+  "이번 분기 교육 성과 보고서를 작성해 줘.",
 ];
 
 const EMP_PAGE_SIZE = 20;
@@ -47,6 +49,7 @@ export function AgentView() {
     saveReport,
     setActiveTab,
     setSelectedCourseIdForFocus,
+    setBuilderPreset,
   } = useLearnOps();
 
   const [query, setQuery] = useState("");
@@ -137,7 +140,7 @@ export function AgentView() {
               <div>
                 <h1 className="text-[15px] font-semibold text-ink-950">AI HRD Agent — 도구 호출 기반 운영 에이전트</h1>
                 <p className="text-[11px] text-ink-500">
-                  자연어 의도 분류 + 12종 결정론적 분석 도구 실행 (외부 LLM 미연동 로컬 무료 엔진 · 라이브 AI 아님)
+                  자연어 의도 분류 + 18종 결정론적 분석 도구 실행 (운영·역량·실습·교육 효과 통합 · 외부 LLM 미연동 로컬 무료 엔진)
                 </p>
               </div>
             </div>
@@ -222,6 +225,14 @@ export function AgentView() {
                 </div>
 
                 <div className="p-4 space-y-4 text-[12px]">
+                  {/* Summary & Sample Scope */}
+                  {(res.summary || res.sampleScope) && (
+                    <div className="bg-surface-subtle border border-line-subtle rounded-md p-3 space-y-1">
+                      {res.summary && <div className="text-[12.5px] font-semibold text-ink-950">{res.summary}</div>}
+                      {res.sampleScope && <div className="text-[11px] text-ink-500">분석 대상 및 표본 수: {res.sampleScope}</div>}
+                    </div>
+                  )}
+
                   {/* Tool Trace */}
                   <div>
                     <div className="text-[11px] font-semibold text-ink-500 flex items-center gap-1.5 mb-1.5">
@@ -246,17 +257,45 @@ export function AgentView() {
                     <Block title="권장 조치" items={res.recommendedActions} tone="coral" />
                   </div>
 
-                  {/* Approval gate badge */}
-                  <div className="flex items-center gap-2 text-[11px] pt-1 border-t border-line-subtle">
-                    {res.requiresApproval ? (
-                      <span className="inline-flex items-center gap-1 text-coral-700 font-medium">
-                        <ShieldAlert className="w-3.5 h-3.5" />담당자 승인 필요 (자동 발송·변경 차단됨)
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-teal-700 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" />조회 전용 분석 (승인 불필요)
-                      </span>
-                    )}
+                  {/* Approval gate & Quick Navigation */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-line-subtle">
+                    <div>
+                      {res.requiresApproval ? (
+                        <span className="inline-flex items-center gap-1 text-coral-700 font-medium">
+                          <ShieldAlert className="w-3.5 h-3.5" />담당자 승인 필요 (자동 발송·변경 차단됨)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-teal-700 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5" />조회 전용 분석 (승인 불필요)
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {res.suggestedBuilderPreset && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBuilderPreset(res.suggestedBuilderPreset!);
+                            setActiveTab("course-builder");
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-coral-500 text-white font-medium hover:bg-coral-600"
+                        >
+                          AI Course Builder에서 설계안 열기 <ExternalLink className="w-3 h-3" />
+                        </button>
+                      )}
+                      {res.targetTab && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (res.targetCourseId) setSelectedCourseIdForFocus(res.targetCourseId);
+                            setActiveTab(res.targetTab!);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-line bg-white text-ink-800 hover:bg-surface-muted"
+                        >
+                          관련 분석 화면 이동 <ExternalLink className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Email Proposal Flow (Full-Target Approval + Per-Course / Per-Employee Unrestricted Search & Edit) */}
@@ -589,7 +628,7 @@ export function AgentView() {
                         <button
                           onClick={() => {
                             saveReport({
-                              type: "monthly",
+                              type: res.reportPreview!.reportType ?? "monthly",
                               title: res.reportPreview!.title,
                               periodLabel: dataset.referenceDate,
                               contentMarkdown: res.reportPreview!.markdown,
@@ -613,10 +652,10 @@ export function AgentView() {
         )}
       </div>
 
-      {/* Right sidebar: 12 Tools Registry */}
+      {/* Right sidebar: 18 Tools Registry */}
       <aside className="lg:col-span-4 space-y-4">
         <div className="bg-white border border-line rounded-lg p-4">
-          <h2 className="text-[13px] font-semibold text-ink-950 mb-1">내장 분석 도구 (12종)</h2>
+          <h2 className="text-[13px] font-semibold text-ink-950 mb-1">내장 분석 도구 ({Object.keys(HRD_TOOL_LABELS).length}종)</h2>
           <p className="text-[11px] text-ink-500 mb-3">질문 의도에 따라 아래 결정론적 함수가 자동 선택·실행됩니다.</p>
           <div className="space-y-1.5">
             {Object.entries(HRD_TOOL_LABELS).map(([key, label], i) => (

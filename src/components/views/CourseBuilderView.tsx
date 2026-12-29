@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, Plus, Sparkles } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, FlaskConical, Plus, Sparkles } from "lucide-react";
 import { useLearnOps } from "@/context/LearnOpsContext";
 import { blueprintToCourse, CourseBlueprint, CourseBuilderInput, generateCourseBlueprint } from "@/lib/course-builder";
-import { CourseCategory, DeliveryMode, DifficultyLevel } from "@/lib/types";
+import { ALL_DEPARTMENTS } from "@/lib/skill-gap";
+import { COMPETENCY_LIST, CompetencyName, CourseCategory, DeliveryMode, Department, DifficultyLevel } from "@/lib/types";
 
 export function CourseBuilderView() {
-  const { dataset, addCourse, setActiveTab } = useLearnOps();
-  const [input, setInput] = useState<CourseBuilderInput>({
+  const { dataset, addCourse, setActiveTab, builderPreset, setBuilderPreset } = useLearnOps();
+  const [input, setInput] = useState<CourseBuilderInput>(() => builderPreset ?? {
     topic: "생성형 AI 업무 활용",
     purpose: "반복 문서·요약·분석 업무의 생산성 향상 및 안전한 AI 활용 원칙 내재화",
     targetAudience: "신입사원",
@@ -20,8 +21,40 @@ export function CourseBuilderView() {
     priorKnowledge: "없음 (AI 첫 사용 기준)",
     category: "생성형 AI 활용",
   });
-  const [blueprint, setBlueprint] = useState<CourseBlueprint | null>(() => generateCourseBlueprint(input));
-  const [customTitle, setCustomTitle] = useState("");
+  const [blueprint, setBlueprint] = useState<CourseBlueprint | null>(() => generateCourseBlueprint(builderPreset ?? input));
+  const [customTitle, setCustomTitle] = useState(() => (builderPreset ? generateCourseBlueprint(builderPreset).title : ""));
+
+  // Suggest matching existing Practice Lab tasks based on competency / topic
+  const suggestedTaskIds = useMemo(() => {
+    const matchedComp = COMPETENCY_LIST.find(
+      (c) => input.expectedCompetency.includes(c) || input.topic.includes(c)
+    );
+    const byComp = matchedComp
+      ? dataset.practiceTasks.filter((t) => t.relatedCompetency === matchedComp).map((t) => t.id)
+      : [];
+    return byComp.length > 0 ? byComp.slice(0, 2) : dataset.practiceTasks.slice(0, 2).map((t) => t.id);
+  }, [dataset.practiceTasks, input.expectedCompetency, input.topic]);
+
+  const [linkedTaskIds, setLinkedTaskIds] = useState<string[]>(() => suggestedTaskIds);
+
+  useEffect(() => {
+    if (builderPreset) {
+      setInput(builderPreset);
+      const bp = generateCourseBlueprint(builderPreset);
+      setBlueprint(bp);
+      setCustomTitle(bp.title);
+    }
+  }, [builderPreset]);
+
+  useEffect(() => {
+    setLinkedTaskIds(suggestedTaskIds);
+  }, [suggestedTaskIds]);
+
+  const toggleLinkedTask = (taskId: string) => {
+    setLinkedTaskIds((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+  };
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +67,18 @@ export function CourseBuilderView() {
     if (!blueprint) return;
     const newId = `CRS-${String(dataset.courses.length + 1).padStart(3, "0")}`;
     const finalBp = customTitle.trim() ? { ...blueprint, title: customTitle.trim() } : blueprint;
-    addCourse(blueprintToCourse(newId, input, finalBp));
+    const course = blueprintToCourse(newId, input, finalBp, dataset.referenceDate);
+    const matchedComp = COMPETENCY_LIST.find((c) => input.expectedCompetency.includes(c) || input.topic.includes(c));
+    course.linkedCompetencies = matchedComp ? [matchedComp as CompetencyName] : ["생성형 AI 활용 능력", "프롬프트 설계"];
+    course.linkedPracticeTaskIds = [...linkedTaskIds];
+    const matchedDept = ALL_DEPARTMENTS.find(
+      (d) => input.targetAudience.includes(d) || input.topic.includes(d)
+    );
+    if (matchedDept) {
+      course.targetDepartments = [matchedDept as Department];
+    }
+    addCourse(course);
+    setBuilderPreset(null);
     setActiveTab("courses");
   };
 
@@ -160,6 +204,43 @@ export function CourseBuilderView() {
                 <SectionList title="교육자료 구성안" items={blueprint.materialsPlan} />
                 <SectionList title="사전 평가 문항" items={blueprint.preAssessment} />
                 <SectionList title="사후 평가 문항" items={blueprint.postAssessment} />
+              </div>
+
+              {/* Many-to-many Practice Lab Task Linking */}
+              <div className="border border-coral-200 bg-coral-50/20 rounded-md p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-950">
+                    <FlaskConical className="w-4 h-4 text-coral-500" />
+                    AI Practice Lab 실습 과제 연결 ({linkedTaskIds.length}개 선택됨)
+                  </div>
+                  <span className="text-[11px] text-ink-500">
+                    동일 실습 과제를 여러 교육과정에 연결할 수 있으며, 제출 시 실제 수강 과정 ID로 분리 기록됩니다.
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                  {dataset.practiceTasks.map((t) => {
+                    const checked = linkedTaskIds.includes(t.id);
+                    return (
+                      <label
+                        key={t.id}
+                        className={`flex items-start gap-2 p-2 rounded border text-[11.5px] cursor-pointer transition-colors ${
+                          checked ? "bg-white border-coral-400 text-ink-950" : "bg-white/60 border-line-subtle text-ink-600 hover:bg-white"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleLinkedTask(t.id)}
+                          className="mt-0.5 accent-coral-500"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-medium truncate">{t.id} · {t.title}</div>
+                          <div className="text-[10px] text-ink-500">{t.category} · {t.relatedCompetency}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

@@ -1,8 +1,8 @@
 {
   "name": "learnops-ai",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "LearnOps AI — AI 기반 기업 교육 운영 및 학습 경험 개선 플랫폼 (개인 포트폴리오 프로젝트)",
+  "description": "LearnOps AI 2.0 — AI 기반 기업 교육 운영 및 학습 성과 분석 플랫폼 (개인 포트폴리오 프로젝트)",
   "engines": {
     "node": ">=20.0.0"
   },

@@ -14,6 +14,9 @@ const REPORT_TYPES: { id: SavedReport["type"]; label: string }[] = [
   { id: "monthly", label: "월간 성과 보고서" },
   { id: "course", label: "개별 과정 결과" },
   { id: "onboarding", label: "신입사원 온보딩" },
+  { id: "skill-gap", label: "조직 역량 진단 (2.0)" },
+  { id: "practice-lab", label: "AI 실습 성과 (2.0)" },
+  { id: "learning-impact", label: "교육 효과·실무 적용 (2.0)" },
 ];
 
 export function ReportsView() {

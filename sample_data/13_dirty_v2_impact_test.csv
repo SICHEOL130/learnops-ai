@@ -1,0 +1,5 @@
+﻿courseId,employeeId,checkpointDays,submittedDate,appliedToWork,applicationScore,weeklySavedMinutes,continuedLearning,unappliedReasons
+CRS-004,EMP-1001,30,2026-09-01,true,4,60,true,
+CRS-004,EMP-9999,30,2026-09-01,true,4,60,true,
+CRS-004,EMP-1002,30,2026-07-10,true,4,60,true,
+CRS-004,EMP-1003,15,2026-09-01,true,9,-20,true,

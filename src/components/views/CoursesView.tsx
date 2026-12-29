@@ -18,6 +18,7 @@ import {
 import { useLearnOps } from "@/context/LearnOpsContext";
 import { detectScheduleConflicts, formatCurrency } from "@/lib/analytics";
 import { downloadAsCsv, downloadAsExcel } from "@/lib/data-validation";
+import { getLinkedTasksForCourse } from "@/lib/practice-lab";
 import { Course, CourseCategory, DeliveryMode, DifficultyLevel } from "@/lib/types";
 
 const CATEGORIES: CourseCategory[] = [
@@ -39,6 +40,8 @@ export function CoursesView() {
     enrollEmployee,
     cancelEnrollment,
     updateAttendance,
+    batchCompleteCourseEnrollments,
+    generateSimulatedCourseEvaluations,
     submitSurvey,
   } = useLearnOps();
 
@@ -48,6 +51,8 @@ export function CoursesView() {
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(selectedCourseIdForFocus);
+  const [simGenPrePost, setSimGenPrePost] = useState(false);
+  const [simGenSatisfaction, setSimGenSatisfaction] = useState(false);
   const [surveyModalCourseId, setSurveyModalCourseId] = useState<string | null>(null);
   const [surveyForm, setSurveyForm] = useState({ overall: 4, useful: 4, instructor: 4, recommend: 8, comment: "" });
 
@@ -66,6 +71,7 @@ export function CoursesView() {
     location: "AI 트레이닝룸 401호",
     instructor: "역량개발팀 강사",
     budgetAllocated: 4000000,
+    linkedPracticeTaskIds: [] as string[],
   });
 
   const conflicts = useMemo(
@@ -114,6 +120,7 @@ export function CoursesView() {
       location: newCourse.location,
       completionCriteria: { minAttendancePct: 80, minScore: 60, requiresSurvey: true },
       targetSkills: ["생성형AI기초"],
+      linkedPracticeTaskIds: [...newCourse.linkedPracticeTaskIds],
       materials: [`${id}_강의안.pdf`],
       budgetAllocated: Number(newCourse.budgetAllocated),
       budgetActual: 0,
@@ -121,7 +128,7 @@ export function CoursesView() {
     };
     addCourse(c);
     setShowNewModal(false);
-    setNewCourse((p) => ({ ...p, title: "" }));
+    setNewCourse((p) => ({ ...p, title: "", linkedPracticeTaskIds: [] }));
   };
 
   const exportIncomplete = () => {
@@ -295,7 +302,14 @@ export function CoursesView() {
                           className={`text-left ${role === "admin" ? "hover:text-coral-600" : ""}`}
                         >
                           <div className="font-medium text-ink-950">{c.title}</div>
-                          <div className="text-[11px] text-ink-500 mt-0.5">{c.id} · {c.category} · {c.difficulty} · {c.durationHours}시간</div>
+                          <div className="text-[11px] text-ink-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span>{c.id} · {c.category} · {c.difficulty} · {c.durationHours}시간</span>
+                            {getLinkedTasksForCourse(c, dataset.practiceTasks).length > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">
+                                실습 {getLinkedTasksForCourse(c, dataset.practiceTasks).length}종 연결
+                              </span>
+                            )}
+                          </div>
                         </button>
                       </td>
                       <td className="py-2.5 px-3 text-ink-700 whitespace-nowrap">
@@ -406,6 +420,79 @@ export function CoursesView() {
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <div className="px-5 py-3 border-b border-line bg-surface-subtle/60 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11.5px] text-ink-700">
+                  현재 상태: <strong>{activeCourse.status}</strong> · 종료일 {activeCourse.endDate} · 연계 실습{" "}
+                  <strong>{getLinkedTasksForCourse(activeCourse, dataset.practiceTasks).length}종</strong>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => batchCompleteCourseEnrollments(activeCourse.id, { markEnded: false })}
+                    className="px-2.5 py-1 rounded border border-ink-950 text-ink-950 text-[11px] font-medium hover:bg-white"
+                  >
+                    전체 출석·이수 처리
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => batchCompleteCourseEnrollments(activeCourse.id, { markEnded: true })}
+                    className="px-2.5 py-1 rounded bg-ink-950 text-white text-[11px] font-medium hover:bg-ink-900"
+                  >
+                    이수 처리 및 과정 종료
+                  </button>
+                </div>
+              </div>
+
+              {/* Explicit opt-in simulated evaluation generator (strictly separated from batch completion!) */}
+              <div className="border border-amber-200 bg-amber-50/70 rounded-md p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-[11px] font-semibold text-amber-900">
+                    데모용 모의 평가 생성 (명시적 선택 시에만 실행 · isSimulated: true)
+                  </span>
+                  <span className="text-[10px] text-amber-800">
+                    기존 직접 입력·업로드 평가는 덮어쓰지 않고 보존됩니다.
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-amber-950">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={simGenPrePost}
+                        onChange={(e) => setSimGenPrePost(e.target.checked)}
+                      />
+                      사전·사후 평가 모의 생성 (기준 54→76점)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={simGenSatisfaction}
+                        onChange={(e) => setSimGenSatisfaction(e.target.checked)}
+                      />
+                      만족도 설문 모의 생성
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!simGenPrePost && !simGenSatisfaction}
+                    onClick={() => {
+                      generateSimulatedCourseEvaluations(activeCourse.id, {
+                        generatePrePost: simGenPrePost,
+                        generateSatisfaction: simGenSatisfaction,
+                        defaultPreScore: 54,
+                        defaultPostScore: 76,
+                      });
+                      setSimGenPrePost(false);
+                      setSimGenSatisfaction(false);
+                    }}
+                    className="px-2.5 py-1 rounded bg-coral-500 text-white text-[11px] font-medium hover:bg-coral-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    선택한 모의 평가 생성
+                  </button>
+                </div>
+              </div>
+            </div>
             <div className="flex-1 overflow-y-auto p-4">
               <table className="w-full text-[12px] border-collapse">
                 <thead>
@@ -423,11 +510,32 @@ export function CoursesView() {
                     .slice(0, 60)
                     .map((enr) => {
                       const emp = empMap.get(enr.employeeId);
+                      const empPP = dataset.prePostAssessments.find(
+                        (p) => p.employeeId === enr.employeeId && p.courseId === activeCourse.id
+                      );
+                      const ppSourceLabel = empPP
+                        ? empPP.dataSource ?? (empPP.isSimulated ? "시드(가상)" : "직접입력")
+                        : null;
                       return (
                         <tr key={enr.id}>
                           <td className="py-2">
                             <div className="font-medium text-ink-900">{emp?.name ?? enr.employeeId}</div>
-                            <div className="text-[10px] text-ink-400">{emp?.department} · {enr.employeeId}</div>
+                            <div className="text-[10px] text-ink-400 flex items-center gap-1.5">
+                              <span>{emp?.department} · {enr.employeeId}</span>
+                              {ppSourceLabel && (
+                                <span
+                                  className={`px-1 py-0.5 rounded text-[9.5px] font-medium ${
+                                    ppSourceLabel === "자동모의생성"
+                                      ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                      : ppSourceLabel === "직접입력" || ppSourceLabel === "업로드"
+                                      ? "bg-teal-50 text-teal-800 border border-teal-200"
+                                      : "bg-surface-muted text-ink-600"
+                                  }`}
+                                >
+                                  평가:{ppSourceLabel}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-2 tabular-nums">{enr.attendanceRate}%</td>
                           <td className="py-2 tabular-nums">{enr.score ?? "-"}</td>
@@ -506,6 +614,33 @@ export function CoursesView() {
               <input type="checkbox" checked={newCourse.isMandatory} onChange={(e) => setNewCourse((p) => ({ ...p, isMandatory: e.target.checked }))} />
               필수 교육과정으로 지정
             </label>
+            <div className="border border-line rounded-md p-2.5 space-y-1.5">
+              <div className="text-[11px] font-semibold text-ink-700">
+                연계 AI Practice Lab 실습 과제 선택 ({newCourse.linkedPracticeTaskIds.length}종)
+              </div>
+              <div className="max-h-28 overflow-y-auto grid grid-cols-1 gap-1">
+                {dataset.practiceTasks.map((t) => {
+                  const checked = newCourse.linkedPracticeTaskIds.includes(t.id);
+                  return (
+                    <label key={t.id} className="flex items-center gap-2 text-[11px] text-ink-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setNewCourse((p) => ({
+                            ...p,
+                            linkedPracticeTaskIds: checked
+                              ? p.linkedPracticeTaskIds.filter((id) => id !== t.id)
+                              : [...p.linkedPracticeTaskIds, t.id],
+                          }))
+                        }
+                      />
+                      <span className="truncate">{t.id} · {t.title} ({t.relatedCompetency})</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-line">
               <button type="button" onClick={() => setShowNewModal(false)} className="px-3 py-1.5 text-[12px] border border-line rounded-md">취소</button>
               <button type="submit" className="px-4 py-1.5 text-[12px] bg-coral-500 text-white rounded-md font-medium hover:bg-coral-600">등록하기</button>
@@ -551,6 +686,39 @@ export function CoursesView() {
               <div>
                 <label className="block text-[11px] text-ink-500 mb-1">배정 예산 (원)</label>
                 <input type="number" min={0} step={100000} value={editingCourse.budgetAllocated} onChange={(e) => setEditingCourse((p) => p ? { ...p, budgetAllocated: Number(e.target.value) } : p)} className="w-full text-[12px] border border-line rounded-md px-2 py-1.5" />
+              </div>
+            </div>
+            <div className="border border-line rounded-md p-2.5 space-y-1.5">
+              <div className="text-[11px] font-semibold text-ink-700">
+                연계 실습 과제 ({(editingCourse.linkedPracticeTaskIds ?? []).length}종)
+              </div>
+              <div className="max-h-28 overflow-y-auto grid grid-cols-1 gap-1">
+                {dataset.practiceTasks.map((t) => {
+                  const curIds = editingCourse.linkedPracticeTaskIds ?? [];
+                  const checked = curIds.includes(t.id) || t.relatedCourseId === editingCourse.id;
+                  return (
+                    <label key={t.id} className="flex items-center gap-2 text-[11px] text-ink-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={t.relatedCourseId === editingCourse.id}
+                        onChange={() =>
+                          setEditingCourse((p) => {
+                            if (!p) return p;
+                            const ids = p.linkedPracticeTaskIds ?? [];
+                            return {
+                              ...p,
+                              linkedPracticeTaskIds: ids.includes(t.id)
+                                ? ids.filter((id) => id !== t.id)
+                                : [...ids, t.id],
+                            };
+                          })
+                        }
+                      />
+                      <span className="truncate">{t.id} · {t.title}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-line">

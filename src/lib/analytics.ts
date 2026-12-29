@@ -94,6 +94,7 @@ export interface OverviewMetrics {
   attendanceRate: number;
   completionRate: number;
   incompleteCount: number;
+  uniqueIncompleteEmployees: number;
   noShowCount: number;
   noShowRate: number;
   avgSatisfaction: number;
@@ -533,6 +534,7 @@ export function computeOverviewMetrics(ds: LearnOpsDataset, f: FilterState): Ove
     attendanceRate: safeDivPct(attended.length, nonCanceled.length),
     completionRate: safeDivPct(completed.length, nonCanceled.length),
     incompleteCount: incomplete.length,
+    uniqueIncompleteEmployees: new Set(incomplete.map((e) => e.employeeId)).size,
     noShowCount: noShows.length,
     noShowRate: safeDivPct(noShows.length, nonCanceled.length),
     avgSatisfaction,

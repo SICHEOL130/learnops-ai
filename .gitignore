@@ -1,11 +1,16 @@
 # Dependencies & Build
 node_modules/
 .next/
+.turbo/
+.vercel/
 out/
 dist/
 coverage/
 tsconfig.tsbuildinfo
 *.log
+*.zip
+tmp/
+temp/
 
 # Environment & Secrets
 .env
@@ -13,15 +18,6 @@ tsconfig.tsbuildinfo
 .env*.local
 *.pem
 *.key
-*.p12
-*.pfx
-credentials*.json
-*secret*
-
-# Archives & Temp
-*.zip
-*.tar.gz
-*.tmp
 
 # Python cache
 __pycache__/

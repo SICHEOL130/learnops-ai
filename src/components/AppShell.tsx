@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  AlertTriangle,
   BarChart3,
   BookOpen,
   Bot,
@@ -10,11 +11,14 @@ import {
   Compass,
   Database,
   FileBarChart2,
+  FlaskConical,
   GraduationCap,
   LayoutDashboard,
   Menu,
   MessageSquareText,
   Sparkles,
+  Target,
+  TrendingUp,
   UserCheck,
   Workflow,
   X,
@@ -32,24 +36,39 @@ interface NavItem {
 
 const ADMIN_NAV: NavItem[] = [
   { id: "overview", label: "Overview", sublabel: "통합 대시보드", icon: LayoutDashboard, group: "운영 현황" },
-  { id: "courses", label: "Training Management", sublabel: "교육과정 관리", icon: BookOpen, group: "운영 현황" },
+  { id: "skill-gap", label: "Skill Gap Intelligence", sublabel: "조직 역량 분석", icon: Target, group: "교육 전·진단" },
+  { id: "courses", label: "Training Management", sublabel: "교육과정 관리", icon: BookOpen, group: "교육 중·운영" },
+  { id: "practice-lab", label: "AI Practice Lab", sublabel: "AI 실무 실습", icon: FlaskConical, group: "교육 중·운영" },
+  { id: "course-builder", label: "AI Course Builder", sublabel: "교육과정 기획", icon: Sparkles, group: "교육 중·운영" },
+  { id: "learning-impact", label: "Learning Impact Analytics", sublabel: "교육 효과 분석", icon: TrendingUp, group: "교육 후·성과" },
+  { id: "surveys", label: "Survey Intelligence", sublabel: "만족도 분석", icon: BarChart3, group: "교육 후·성과" },
   { id: "agent", label: "AI HRD Agent", sublabel: "운영 AI 에이전트", icon: Bot, group: "AI 자동화" },
-  { id: "course-builder", label: "AI Course Builder", sublabel: "교육과정 기획", icon: Sparkles, group: "AI 자동화" },
   { id: "automation", label: "Automation Center", sublabel: "반복 업무 자동화", icon: Workflow, group: "AI 자동화" },
-  { id: "surveys", label: "Survey Intelligence", sublabel: "만족도 분석", icon: BarChart3, group: "분석·리포트" },
-  { id: "reports", label: "Reports", sublabel: "운영 보고서", icon: FileBarChart2, group: "분석·리포트" },
-  { id: "data-center", label: "Data Center", sublabel: "데이터 관리", icon: Database, group: "분석·리포트" },
+  { id: "reports", label: "Reports", sublabel: "운영·성과 보고서", icon: FileBarChart2, group: "리포트·데이터" },
+  { id: "data-center", label: "Data Center", sublabel: "데이터 관리", icon: Database, group: "리포트·데이터" },
 ];
 
 const LEARNER_NAV: NavItem[] = [
   { id: "recommendations", label: "Personalized Learning", sublabel: "맞춤 교육 추천", icon: Compass, group: "내 학습" },
   { id: "courses", label: "My Courses", sublabel: "신청·일정·이수", icon: CalendarClock, group: "내 학습" },
+  { id: "practice-lab", label: "AI Practice Lab", sublabel: "AI 실무 실습", icon: FlaskConical, group: "내 학습" },
   { id: "assistant", label: "Learning Assistant", sublabel: "AI 학습 도우미", icon: MessageSquareText, group: "내 학습" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { role, setRole, activeTab, setActiveTab, dataset, learnerId, setLearnerId, currentLearner, toast } =
-    useLearnOps();
+  const {
+    role,
+    setRole,
+    activeTab,
+    setActiveTab,
+    dataset,
+    learnerId,
+    setLearnerId,
+    currentLearner,
+    toast,
+    storageStatus,
+    dismissStorageError,
+  } = useLearnOps();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = role === "admin" ? ADMIN_NAV : LEARNER_NAV;
@@ -78,9 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <div className="text-[14px] font-semibold tracking-tight text-ink-950 leading-none">
-              LearnOps <span className="text-coral-500">AI</span>
+              LearnOps <span className="text-coral-500">AI 2.0</span>
             </div>
-            <div className="text-[11px] text-ink-500 mt-1 leading-none">HRD Operations Studio</div>
+            <div className="text-[10.5px] text-ink-500 mt-1 leading-none">HRD Operations & Impact</div>
           </div>
         </div>
         <button
@@ -188,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           개인 포트폴리오 데모
         </div>
         <p className="mt-1">
-          가상 데이터 {dataset.employees.length}명 · {dataset.courses.length}과정 기반 로컬 실행. 공식 사내 시스템이 아닙니다.
+          가상 데이터 {dataset.employees.length}명 · {dataset.courses.length}과정 기반 로컬 데모(서버 인증 아님). 인사평가 미연계.
         </p>
       </div>
     </div>
@@ -240,6 +259,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
         </header>
+
+        {/* Browser Storage Quota Warning Banner */}
+        {!storageStatus.ok && storageStatus.lastError && (
+          <div
+            role="alert"
+            className="bg-amber-50 border-b border-amber-300 px-4 lg:px-6 py-2.5 flex items-start justify-between gap-3 text-[12px] text-amber-900 no-print"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-semibold">브라우저 저장 공간(localStorage) 저장 실패: </span>
+                <span>{storageStatus.lastError}</span>
+                <span className="ml-1.5 text-amber-700 font-mono text-[11px]">
+                  (현재 직렬화 크기 약 {(storageStatus.approxBytes / 1024 / 1024).toFixed(2)} MB)
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={dismissStorageError}
+              className="p-1 rounded hover:bg-amber-100 text-amber-700 shrink-0"
+              aria-label="저장 경고 닫기"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Workspace */}
         <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">

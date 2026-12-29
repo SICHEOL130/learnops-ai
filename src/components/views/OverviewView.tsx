@@ -25,6 +25,9 @@ import {
 } from "recharts";
 import { useLearnOps } from "@/context/LearnOpsContext";
 import { computeOverviewMetrics, formatCurrency, formatNumber, formatPct } from "@/lib/analytics";
+import { analyzeLearningImpact } from "@/lib/learning-impact";
+import { summarizePracticeLabAnalytics } from "@/lib/practice-lab";
+import { analyzeSkillGaps } from "@/lib/skill-gap";
 import { DeliveryMode, Department, Rank } from "@/lib/types";
 
 const DEPARTMENTS: Department[] = ["경영지원", "인사", "재무", "연구개발", "생산", "안전환경", "IT", "영업", "마케팅"];
@@ -36,6 +39,28 @@ export function OverviewView() {
   const { dataset, filters, setFilters, resetFilters, setActiveTab, setSelectedCourseIdForFocus } = useLearnOps();
 
   const metrics = useMemo(() => computeOverviewMetrics(dataset, filters), [dataset, filters]);
+  const skillSummary = useMemo(
+    () => analyzeSkillGaps(dataset, { department: filters.department, rank: filters.rank }),
+    [dataset, filters.department, filters.rank]
+  );
+  const practiceSummary = useMemo(
+    () =>
+      summarizePracticeLabAnalytics(dataset, {
+        department: filters.department,
+        rank: filters.rank,
+        courseId: filters.courseId,
+      }),
+    [dataset, filters.department, filters.rank, filters.courseId]
+  );
+  const impactSummary = useMemo(
+    () =>
+      analyzeLearningImpact(dataset, {
+        department: filters.department,
+        rank: filters.rank,
+        courseId: filters.courseId,
+      }),
+    [dataset, filters.department, filters.rank, filters.courseId]
+  );
 
   const navigate = (tab: Parameters<typeof setActiveTab>[0], courseId?: string) => {
     setSelectedCourseIdForFocus(courseId ?? null);
@@ -161,7 +186,7 @@ export function OverviewView() {
           highlight
           onClick={() => navigate("courses")}
         />
-        <KpiCard label="미이수자(건수)" value={`${formatNumber(metrics.incompleteCount)}건`} sub="마감 전 독려 필요" danger={metrics.incompleteCount > 0} onClick={() => navigate("automation")} />
+        <KpiCard label="미이수 건수" value={`${formatNumber(metrics.incompleteCount)}건`} sub={`실인원 ${formatNumber(metrics.uniqueIncompleteEmployees)}명 · 마감 전 독려`} danger={metrics.incompleteCount > 0} onClick={() => navigate("automation")} />
         <KpiCard label="노쇼 비율" value={formatPct(metrics.noShowRate)} sub={`총 ${formatNumber(metrics.noShowCount)}건`} onClick={() => navigate("agent")} />
         <KpiCard
           label="평균 만족도"
@@ -171,8 +196,58 @@ export function OverviewView() {
           onClick={() => navigate("surveys")}
         />
         <KpiCard label="예산 집행률" value={formatPct(metrics.budgetExecutionRate)} sub={`${formatCurrency(metrics.budgetActual)} / ${formatCurrency(metrics.budgetAllocated)}`} danger={metrics.budgetExecutionRate > 100} onClick={() => navigate("reports")} />
-        <KpiCard label="1인당 교육 비용" value={formatCurrency(metrics.costPerParticipant)} sub="집행액 ÷ 참석 건수" onClick={() => navigate("reports")} />
+        <KpiCard label="참석 1건당 교육비" value={formatCurrency(metrics.costPerParticipant)} sub="집행액 ÷ 참석 건수(연인원)" onClick={() => navigate("reports")} />
         <KpiCard label="탐지된 우선 경보" value={`${metrics.alerts.length}건`} sub={`높음 ${metrics.alerts.filter((a) => a.severity === "high").length}건`} danger={metrics.alerts.some((a) => a.severity === "high")} onClick={() => navigate("agent")} />
+      </section>
+
+      {/* 2.0 Extended Intelligence Strip (6 Key Metrics: Pre / During / Post Training) */}
+      <section className="bg-white border border-line rounded-lg p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div className="text-[12.5px] font-semibold text-ink-950">
+            LearnOps AI 2.0 통합 역량 · 실습 · 교육 효과 핵심 지표
+          </div>
+          <span className="text-[11px] text-ink-500">교육 전(역량) → 교육 중(실습) → 교육 후(실무 적용) 연결 지표</span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <KpiCard
+            label="조직 역량 충족률"
+            value={`${skillSummary.orgSummary.fulfillmentRate}%`}
+            sub={`평가 참여 ${skillSummary.orgSummary.assessedEmployees}명 기준`}
+            onClick={() => navigate("skill-gap")}
+          />
+          <KpiCard
+            label="우선 교육 필요 역량"
+            value={skillSummary.orgSummary.topPriorityCompetency}
+            sub={`${skillSummary.orgSummary.topPriorityDept} 최우선 (${skillSummary.orgSummary.topPriorityScore}점)`}
+            danger
+            onClick={() => navigate("skill-gap")}
+          />
+          <KpiCard
+            label="AI 실습 참여율"
+            value={`${practiceSummary.participationRate}%`}
+            sub={`참여 ${practiceSummary.uniqueParticipants}명 · ${practiceSummary.totalSubmissions}건`}
+            onClick={() => navigate("practice-lab")}
+          />
+          <KpiCard
+            label="실습 점수 개선"
+            value={`${practiceSummary.avgImprovement > 0 ? "+" : ""}${practiceSummary.avgImprovement}점`}
+            sub={`1차 ${practiceSummary.avgFirstScore} → 재실습 ${practiceSummary.avgRetryScore}`}
+            onClick={() => navigate("practice-lab")}
+          />
+          <KpiCard
+            label="30일 실무 적용률"
+            value={impactSummary.kpi.day30ApplyRate !== null ? `${impactSummary.kpi.day30ApplyRate}%` : "미도래"}
+            sub={`실제 30→90 유지율 ${impactSummary.kpi.actualDay90RetentionRate !== null ? `${impactSummary.kpi.actualDay90RetentionRate}%` : "미도래"}`}
+            highlight
+            onClick={() => navigate("learning-impact")}
+          />
+          <KpiCard
+            label="사전·사후 변화(고유 직원)"
+            value={impactSummary.employeeLevelStats.eligible ? `${impactSummary.kpi.prePostEmployeeMeanDiff > 0 ? "+" : ""}${impactSummary.kpi.prePostEmployeeMeanDiff}점` : "표본 부족"}
+            sub={`직원 ${impactSummary.kpi.uniqueMatchedEmployees}명 · 기록 ${impactSummary.kpi.matchedPrePostRecords}건`}
+            onClick={() => navigate("learning-impact")}
+          />
+        </div>
       </section>
 
       {/* Priority Action Queue */}

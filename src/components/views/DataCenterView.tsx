@@ -20,6 +20,10 @@ const TABLES: { id: UploadTableType; label: string; desc: string }[] = [
   { id: "completions", label: "교육 이수 내역", desc: "이수 상태·완료일 검증" },
   { id: "surveys", label: "만족도 조사 결과", desc: "1~5점 범위·주관식 의견" },
   { id: "budgets", label: "교육 예산 및 집행", desc: "배정·집행 금액(>=0) 검증" },
+  { id: "competencyTargets", label: "직무별 목표 역량 (2.0)", desc: "부서×직급×12역량 목표·중요도" },
+  { id: "competencyAssessments", label: "개인별 역량 진단 (2.0)", desc: "분기별 0~100 역량 평가 이력" },
+  { id: "practiceSubmissions", label: "AI 실습 제출 (2.0)", desc: "과제 제출 및 자동 Rubric 평가" },
+  { id: "followupSurveys", label: "후속 설문·효과 (2.0)", desc: "7/30/90일 시점·종료일 검증" },
 ];
 
 export function DataCenterView() {
@@ -60,6 +64,42 @@ export function DataCenterView() {
           budgetAllocated: c.budgetAllocated,
           budgetActual: c.budgetActual,
         }));
+      case "competencyTargets":
+        return (dataset.competencyTargets ?? []) as unknown as Record<string, unknown>[];
+      case "competencyAssessments":
+        return (dataset.competencyAssessments ?? []).map((a) => ({
+          id: a.id,
+          employeeId: a.employeeId,
+          period: a.period,
+          assessedDate: a.assessedDate,
+          source: a.source,
+          ...Object.fromEntries(Object.entries(a.scores).map(([k, v]) => [`score_${k}`, v])),
+        }));
+      case "practiceSubmissions":
+        return (dataset.practiceSubmissions ?? []).map((s) => ({
+          id: s.id,
+          taskId: s.taskId,
+          employeeId: s.employeeId,
+          courseId: s.courseId,
+          attemptNumber: s.attemptNumber,
+          submittedAt: s.submittedAt,
+          totalScore: s.totalScore,
+          submissionText: s.submissionText,
+        }));
+      case "followupSurveys":
+        return (dataset.followupSurveys ?? []).map((f) => ({
+          id: f.id,
+          courseId: f.courseId,
+          employeeId: f.employeeId,
+          checkpointDays: f.checkpointDays,
+          submittedDate: f.submittedDate,
+          appliedToWork: f.appliedToWork,
+          applicationScore: f.applicationScore,
+          weeklySavedMinutes: f.weeklySavedMinutes ?? 0,
+          continuedLearning: f.continuedLearning,
+          unappliedReasons: f.unappliedReasons.join(","),
+          applicationCase: f.applicationCase ?? "",
+        }));
     }
   };
 
@@ -99,7 +139,7 @@ export function DataCenterView() {
           <div>
             <h1 className="text-[15px] font-semibold text-ink-950">Data Center — 데이터 업로드·검증·관리</h1>
             <p className="text-[11px] text-ink-500">
-              7종 CSV/Excel 업로드·다운로드, 오류 행 식별 및 정상 행 선택 반영을 지원합니다. (브라우저 로컬 저장으로 새로고침 후 유지)
+              11종(기존 7종 + 2.0 역량·실습·교육효과 4종) CSV/Excel 업로드·다운로드, 오류 행 식별 및 정상 행 선택 반영을 지원합니다.
             </p>
           </div>
         </div>
