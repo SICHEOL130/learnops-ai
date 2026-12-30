@@ -136,18 +136,25 @@ LearnOps AI 1.0에서 교육 운영 자동화와 승인 기반 안내 워크플�
 
 ## 3. 대표 분석 보고서 (PDF)
 
-실제 프로그램의 분석 엔진과 동일한 데이터·계산식으로 생성한 두 가지 PDF 보고서를 제공합니다.
-
 | 보고서 | 파일 경로 | 구성 및 주요 내용 |
 |---|---|---|
-| **교육 효과 및 실무 적용 분석 보고서 (신규 · 6p)** | [`reports/LearnOps_Learning_Impact_Report.pdf`](./reports/LearnOps_Learning_Impact_Report.pdf) | 고유 직원(`434명`) vs 대응 기록(`896건`) 분리 통계, 전체 응답 vs 동일 표본(`78건`) 이중선 비교 그래프, 실제 30→90일 유지율(`54.3%`), 2×2 매트릭스, ROI 회수 가능 여부 판정, HRD 실무용 6열 후속 교육 제안 표 |
+| **교육 운영 및 학습 효과 분석 보고서 (최신 · 6p)** | [`reports/LearnOps_Learning_Impact_Report.pdf`](./reports/LearnOps_Learning_Impact_Report.pdf) | 가상 임직원 520명, 교육과정 32개, 교육 기록 3,106건을 기반으로 교육 운영 현황, 부서별 역량 격차, AI 실무 실습 평가, 교육 전후 역량 변화, 현업 적용 유지율, ROI 시뮬레이션 및 차기 교육 운영안을 정리한 6페이지 보고서 |
 | **월간 교육 운영 성과 보고서 (기존 · 2p)** | [`reports/LearnOps_Monthly_Report_Sample.pdf`](./reports/LearnOps_Monthly_Report_Sample.pdf) | 전체 이수율·만족도·예산 집행률 요약, 부서별 이수 현황, 운영 경보 및 우선순위 개선 과제 |
 
-**교육 효과 분석 보고서 1페이지 미리보기 (클릭 시 전체 6페이지 PDF 열기)**
+**교육 운영 및 학습 효과 분석 보고서 — 주요 분석 내용**
+- 교육 운영 현황 및 주요 성과 분석
+- 부서별 역량 격차 및 교육 수요 진단
+- 미이수자 관리 및 AI 실무 과제 평가
+- 교육 전후 통계 분석 및 교육 효과 매트릭스
+- 교육 종료 7일·30일·90일 후 현업 적용 추적
+- 교육 투자수익률 시뮬레이션
+- HRD 에이전트 분석 결과 기반 후속 운영 제안
+
+**보고서 1페이지 미리보기 (클릭 시 전체 6페이지 PDF 열기)**
 
 <p align="center">
   <a href="./reports/LearnOps_Learning_Impact_Report.pdf">
-    <img src="./docs/screenshots/report_preview_page1.png" alt="LearnOps AI 2.0 교육 효과 및 실무 적용 분석 보고서 1페이지 미리보기" width="88%" />
+    <img src="./docs/screenshots/report_preview_page1.png" alt="LearnOps AI 2.0 교육 운영 및 학습 효과 분석 보고서 1페이지 미리보기" width="88%" />
   </a>
 </p>
 
